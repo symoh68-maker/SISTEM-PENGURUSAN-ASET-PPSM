@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Portal Layan Diri Aset PPSM — USM APEX</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              usm: {
+                purple: '#4C1D95',
+                purpleDark: '#2E1065',
+                purpleLight: '#F3E8FF',
+                gold: '#F59E0B',
+                orange: '#F97316'
+              }
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <!-- QRCode.js CDN (Pilihan - ada fallback jika offline) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --usm-purple: #4C1D95;
+      --usm-purple-dark: #2E1065;
+      --usm-purple-light: #F3E8FF;
+      --usm-gold: #F59E0B;
+      --usm-orange: #F97316;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: #F1F5F9;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .ss-nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      white-space: nowrap;
+      border-radius: 0.75rem;
+      padding: 0.45rem 0.85rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #475569;
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .ss-nav-btn:hover { background: #F1F5F9; color: #2E1065; }
+    .ss-nav-btn.active {
+      background: #4C1D95;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(76, 29, 149, 0.25);
+    }
+    .ss-input {
+      width: 100%;
+      border: 1px solid #CBD5E1;
+      border-radius: 0.75rem;
+      padding: 0.625rem 0.8rem;
+      font-size: 0.875rem;
+      color: #0F172A;
+      background: #FFFFFF;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .ss-input:focus {
+      border-color: #4C1D95;
+      box-shadow: 0 0 0 3px rgba(76, 29, 149, 0.12);
+    }
+    .ss-input:read-only, .ss-input:disabled {
+      background: #F8FAFC;
+      color: #475569;
+    }
+    .ss-btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      background: #4C1D95;
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 0.875rem;
+      padding: 0.75rem 1.25rem;
+      border-radius: 0.85rem;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+    .ss-btn-primary:hover { background: #2E1065; }
+    .ss-btn-primary:active { transform: scale(0.99); }
+    .ss-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .scan-frame {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      border-radius: 1rem;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.45);
+      border: 2px solid #F59E0B;
+    }
+    .toast-enter {
+      animation: slideUp 0.2s ease-out;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #FFFFFF !important; }
+      .print-sticker-wrap {
+        box-shadow: none !important;
+        border: 2px solid #0F172A !important;
+        margin: 0 auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="no-print fixed bottom-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- Header Rasmi USM APEX -->
+  <header class="no-print sticky top-0 z-40 text-white shadow-md" style="background: linear-gradient(135deg, #2E1065 0%, #4C1D95 65%, #5B21B6 100%);">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Logo SVG Sebaris (Bebas Ralat Offline / Sandbox) -->
+        <div class="bg-white rounded-xl px-2 py-1.5 shadow-sm shrink-0 flex items-center">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 34" class="h-7 w-auto" aria-label="USM APEX">
+            <rect x="0" y="3" width="3" height="28" rx="1.5" fill="#F97316" />
+            <text x="7" y="25" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="22" fill="#4C1D95" letter-spacing="-1">USM</text>
+            <polygon points="29,26 37,26 33,19" fill="#F97316" />
+            <rect x="64" y="3" width="3" height="28" rx="1.5" fill="#F97316" />
+            <polygon points="73,27 84,7 95,27 89,27 84,17 79,27" fill="#4C1D95" />
+            <polygon points="79,27 84,20 89,27" fill="#F97316" />
+            <text x="95" y="26" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="16" fill="#4C1D95" letter-spacing="-0.5">PEX</text>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-extrabold leading-tight truncate">Portal Layan Diri Aset PPSM</div>
+          <div class="text-[11px] text-purple-200 truncate">Imbas QR &middot; Semak Profil &middot; Lapor PA-10 &middot; Mohon PA-9</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="connBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-200 border border-amber-300/40">
+          <span id="connDot" class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>
+          <span id="connText">Mod Demo</span>
+        </span>
+        <a id="adminPortalLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold border border-white/15 transition" title="Buka Sistem Induk PIC">
+          <span>Admin</span>
+          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </a>
+      </div>
+    </div>
+
+    <!-- Bar Navigasi Ringkas -->
+    <div class="bg-white border-b border-slate-200 text-slate-700">
+      <div class="max-w-3xl mx-auto px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button type="button" data-nav="search" onclick="showView('search')" class="ss-nav-btn active">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>Cari / Imbas QR</span>
+        </button>
+        <button type="button" data-nav="asset" id="navBtnAsset" onclick="openCurrentOrFirstAsset()" class="ss-nav-btn">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="13" y2="13"/></svg>
+          <span>Kad Aset</span>
+        </button>
+        <button type="button" data-nav="history" onclick="showView('history')" class="ss-nav-btn">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>Rekod Saya</span>
+          <span id="historyCountPill" class="hidden px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-900 text-[10px] font-extrabold">0</span>
+        </button>
+        <button type="button" data-nav="qrgen" onclick="showView('qrgen')" class="ss-nav-btn">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2"/></svg>
+          <span>Jana Pautan QR</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Kandungan Utama -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 py-5 space-y-4">
+
+    <!-- Banner Mod Baca Sahaja -->
+    <div id="demoNoticeBanner" class="no-print rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 flex items-start gap-2.5 text-xs text-amber-900">
+      <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <div>
+        <strong>Mod Pratonton / Demo Aktif:</strong> Anda boleh menguji carian, kad aset, foto kerosakan, borang KEW.PA-10/PA-9 &amp; penjana QR di sini. Apabila fail ini ditambah sebagai <code>SelfService.html</code> dalam Google Apps Script, semua hantaran akan disimpan terus ke Google Sheets &amp; Google Drive PPSM.
+      </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 1: CARIAN & IMBASAN QR                                       -->
+    <!-- ================================================================= -->
+    <section id="view-search" class="space-y-4">
+      <!-- Kotak Hero Carian & Imbasan -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold text-slate-900">Semak Aset Alih PPSM</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Imbas pelekat QR pada peralatan atau taip Kod Aset (<code>AK...</code>), No. Siri atau Lokasi Bilik.</p>
+          </div>
+          <button type="button" onclick="openScannerModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs shadow-sm transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span>Imbas QR Kamera</span>
+          </button>
+        </div>
+
+        <form onsubmit="handleSearchSubmit(event)" class="flex gap-2">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="searchInput" type="text" oninput="renderSearchResults()" placeholder="Contoh: AK00014083, Projektor, Dell, 1MAKMAL 1..." class="ss-input pl-10" autocomplete="off" />
+          </div>
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-purple-900 hover:bg-purple-950 text-white text-xs font-bold shrink-0">Cari</button>
+        </form>
+
+        <!-- Penapis Pantas Lokasi / Bilik -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Tapis Mengikut Lokasi / Bilik</span>
+            <button type="button" id="clearLocBtn" onclick="selectRoomFilter('ALL')" class="hidden text-[11px] font-bold text-purple-800 hover:underline">Papar Semua Bilik</button>
+          </div>
+          <div id="roomChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+        </div>
+      </div>
+
+      <!-- Statistik Ringkas -->
+      <div id="miniStatsRow" class="grid grid-cols-3 gap-2.5 text-center"></div>
+
+      <!-- Senarai Keputusan Aset (Baca Sahaja) -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <h2 id="searchResultsHeading" class="text-xs font-extrabold text-slate-600 uppercase tracking-wide">Senarai Aset</h2>
+          <span id="searchResultsCount" class="text-xs font-bold text-purple-900">0 unit</span>
+        </div>
+        <div id="searchResults" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 2: KAD PROFIL ASET (MOD BACA SAHAJA / DEEP-LINK)             -->
+    <!-- ================================================================= -->
+    <section id="view-asset" class="hidden space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="showView('search')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-xs transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>Carian / Imbas Lain</span>
+        </button>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-100 text-purple-900 text-[11px] font-bold">
+          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Mod Baca Sahaja</span>
+        </span>
+      </div>
+
+      <div id="assetCardContainer"></div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 3: LAPOR KEROSAKAN (KEW.PA-10 PRA-ISI)                       -->
+    <!-- ================================================================= -->
+    <section id="view-pa10" class="hidden space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="showView('asset')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>Kembali ke Kad Aset</span>
+        </button>
+        <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold">KEW.PA-10</span>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-gradient-to-r from-amber-600 to-rose-600 text-white px-5 py-4">
+          <h2 class="text-base font-extrabold">Lapor Kerosakan Aset (KEW.PA-10)</h2>
+          <p class="text-xs text-amber-50 mt-0.5">Maklumat aset telah diisi automatik. Sila lengkapkan butiran kerosakan dan lampirkan gambar jika ada.</p>
+        </div>
+
+        <form id="formPa10" onsubmit="submitPa10Form(event)" class="p-5 space-y-4">
+          <!-- Kad Aset Pra-Isi -->
+          <div id="pa10AssetSummary" class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="pa10_pengaduNama" class="block text-xs font-bold text-slate-700 mb-1">Nama Pengadu *</label>
+              <input id="pa10_pengaduNama" type="text" required placeholder="cth: Dr. Ahmad bin Ali" class="ss-input" />
+            </div>
+            <div>
+              <label for="pa10_emelPengadu" class="block text-xs font-bold text-slate-700 mb-1">E-mel USM (Untuk Maklum Balas)</label>
+              <input id="pa10_emelPengadu" type="email" placeholder="cth: ahmad@usm.my" class="ss-input" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="pa10_pengguna" class="block text-xs font-bold text-slate-700 mb-1">Pengguna Terakhir / Bilik</label>
+              <input id="pa10_pengguna" type="text" placeholder="cth: Makmal Pengajaran 1 / Nama Staf" class="ss-input" />
+            </div>
+            <div>
+              <label for="pa10_tarikhRosak" class="block text-xs font-bold text-slate-700 mb-1">Tarikh Kerosakan Dikesan *</label>
+              <input id="pa10_tarikhRosak" type="date" required class="ss-input" />
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="pa10_perihal" class="block text-xs font-bold text-slate-700">Perihal Kerosakan *</label>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="appendIssueTag('Tidak boleh dihidupkan.')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-700 transition">+ Tidak hidup</button>
+              <button type="button" onclick="appendIssueTag('Paparan / skrin rosak atau kabur.')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-700 transition">+ Skrin/Paparan</button>
+              <button type="button" onclick="appendIssueTag('Tiada sambungan rangkaian / WiFi.')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-700 transition">+ Rangkaian</button>
+              <button type="button" onclick="appendIssueTag('Kerosakan fizikal / komponen tertanggal.')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-700 transition">+ Fizikal</button>
+              <button type="button" onclick="appendIssueTag('Bunyi ganjil / terlalu panas / tidak sejuk.')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-700 transition">+ Panas/Aircond</button>
+            </div>
+            <textarea id="pa10_perihal" rows="3" required placeholder="Terangkan kerosakan secara ringkas untuk tindakan juruteknik &amp; PIC PPSM..." class="ss-input"></textarea>
+          </div>
+
+          <!-- Lampiran Gambar Kerosakan -->
+          <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="pa10_photoInput" class="text-xs font-bold text-slate-700">Foto Bukti Kerosakan (Pilihan)</label>
+              <span class="text-[10px] text-slate-500">Dimampatkan automatik ke Google Drive</span>
+            </div>
+            <input id="pa10_photoInput" type="file" accept="image/*" capture="environment" onchange="handlePa10PhotoChange(event)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-100 file:text-amber-900 hover:file:bg-amber-200 cursor-pointer" />
+            <div id="pa10_photoPreviewWrap" class="hidden pt-2 flex items-center gap-3">
+              <img id="pa10_photoPreviewImg" src="" alt="Pratonton Foto Kerosakan" class="w-20 h-20 object-cover rounded-lg border border-slate-200 bg-white" />
+              <div class="text-[11px] text-slate-600 flex-1 min-w-0">
+                <div id="pa10_photoMeta" class="font-bold truncate"></div>
+                <button type="button" onclick="clearPa10Photo()" class="mt-1 text-rose-600 font-bold hover:underline">Buang Foto</button>
+              </div>
+            </div>
+          </div>
+
+          <button id="btnSubmitPa10" type="submit" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow-sm transition">
+            Hantar Aduan Kerosakan (KEW.PA-10)
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 4: MOHON PINJAM ASET (KEW.PA-9 PRA-ISI)                      -->
+    <!-- ================================================================= -->
+    <section id="view-pa9" class="hidden space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="showView('asset')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>Kembali ke Kad Aset</span>
+        </button>
+        <span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-900 text-[11px] font-extrabold">KEW.PA-9</span>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-gradient-to-r from-sky-700 to-purple-900 text-white px-5 py-4">
+          <h2 class="text-base font-extrabold">Mohon Pinjaman Aset (KEW.PA-9)</h2>
+          <p class="text-xs text-sky-100 mt-0.5">Permohonan akan dihantar kepada Pegawai Aset PPSM untuk kelulusan &amp; serahan fizikal.</p>
+        </div>
+
+        <form id="formPa9" onsubmit="submitPa9Form(event)" class="p-5 space-y-4">
+          <!-- Kad Aset Pra-Isi -->
+          <div id="pa9AssetSummary" class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs"></div>
+          <div id="pa9AvailabilityWarn" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 font-semibold"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="pa9_namaPemohon" class="block text-xs font-bold text-slate-700 mb-1">Nama Penuh Pemohon *</label>
+              <input id="pa9_namaPemohon" type="text" required placeholder="cth: Prof. Madya Dr. Siti Aminah" class="ss-input" />
+            </div>
+            <div>
+              <label for="pa9_emelPemohon" class="block text-xs font-bold text-slate-700 mb-1">E-mel Pemohon (USM) *</label>
+              <input id="pa9_emelPemohon" type="email" required placeholder="cth: sitiaminah@usm.my" class="ss-input" />
+              <p class="text-[10px] text-slate-500 mt-1">Digunakan untuk pengesahan &amp; peringatan automatik pemulangan.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="pa9_jawatan" class="block text-xs font-bold text-slate-700 mb-1">Jawatan / Peranan *</label>
+              <select id="pa9_jawatan" class="ss-input">
+                <option value="Pensyarah">Pensyarah</option>
+                <option value="Staf Pentadbiran / Sokongan">Staf Pentadbiran / Sokongan</option>
+                <option value="Juruteknik / Pegawai Sains">Juruteknik / Pegawai Sains</option>
+                <option value="Pelajar Pascasiswazah (PhD/MSc)">Pelajar Pascasiswazah (PhD/MSc)</option>
+                <option value="Pelajar Prasiswazah (Dengan Pengesahan)">Pelajar Prasiswazah (Dengan Pengesahan)</option>
+              </select>
+            </div>
+            <div>
+              <label for="pa9_bahagian" class="block text-xs font-bold text-slate-700 mb-1">Unit / Bahagian / PTJ</label>
+              <input id="pa9_bahagian" type="text" value="Pusat Pengajian Sains Matematik (PPSM)" class="ss-input" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="pa9_tarikhDipinjam" class="block text-xs font-bold text-slate-700 mb-1">Tarikh Mula Pinjam *</label>
+              <input id="pa9_tarikhDipinjam" type="date" required class="ss-input" />
+            </div>
+            <div>
+              <label for="pa9_tarikhJangkaPulang" class="block text-xs font-bold text-slate-700 mb-1">Tarikh Dijangka Pulang *</label>
+              <input id="pa9_tarikhJangkaPulang" type="date" required class="ss-input" />
+              <div class="flex flex-wrap gap-1.5 mt-1.5">
+                <button type="button" onclick="setLoanDurationDays(3)" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-sky-100 text-[10px] font-bold text-slate-700">+3 Hari</button>
+                <button type="button" onclick="setLoanDurationDays(7)" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-sky-100 text-[10px] font-bold text-slate-700">+7 Hari</button>
+                <button type="button" onclick="setLoanDurationDays(14)" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-sky-100 text-[10px] font-bold text-slate-700">+14 Hari</button>
+                <button type="button" onclick="setLoanDurationDays(30)" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-sky-100 text-[10px] font-bold text-slate-700">+30 Hari</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="pa9_tempatDigunakan" class="block text-xs font-bold text-slate-700 mb-1">Tempat / Lokasi Akan Digunakan *</label>
+            <input id="pa9_tempatDigunakan" type="text" required placeholder="cth: Bilik Seminar G31 / Dewan Kuliah / Luar Kampus" class="ss-input" />
+          </div>
+
+          <div>
+            <label for="pa9_tujuan" class="block text-xs font-bold text-slate-700 mb-1">Tujuan Pinjaman *</label>
+            <textarea id="pa9_tujuan" rows="2" required placeholder="cth: Bengkel Analisis Data PPSM / Pembentangan Seminar..." class="ss-input"></textarea>
+          </div>
+
+          <button id="btnSubmitPa9" type="submit" class="w-full ss-btn-primary">
+            <span>Hantar Permohonan Pinjaman (KEW.PA-9)</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 5: RESIT / PENGESAHAN HANTARAN                               -->
+    <!-- ================================================================= -->
+    <section id="view-receipt" class="hidden">
+      <div id="receiptCard" class="bg-white rounded-2xl border border-emerald-200 shadow-sm p-6 text-center space-y-4"></div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 6: REKOD HANTARAN SAYA (PERANTI INI)                         -->
+    <!-- ================================================================= -->
+    <section id="view-history" class="hidden space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Rekod Hantaran Saya</h2>
+          <p class="text-xs text-slate-500">Sejarah aduan &amp; permohonan yang dihantar daripada peranti ini.</p>
+        </div>
+        <button type="button" onclick="clearLocalHistory()" class="text-xs font-bold text-rose-600 hover:underline">Padam Sejarah</button>
+      </div>
+      <div id="historyList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 7: PENJANA PAUTAN & PELEKAT QR DEEP-LINK                     -->
+    <!-- ================================================================= -->
+    <section id="view-qrgen" class="space-y-4 hidden">
+      <div class="no-print bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Penjana Pautan &amp; Pelekat QR Deep-Link</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Apabila staf mengimbas pelekat ini menggunakan kamera telefon biasa, Kad Profil Aset akan terbuka secara automatik dalam mod baca sahaja.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="qrSelectAsset" class="block text-xs font-bold text-slate-700 mb-1">Pilih Aset</label>
+            <select id="qrSelectAsset" onchange="renderQrDeepLinkPreview()" class="ss-input text-xs"></select>
+          </div>
+          <div>
+            <label for="qrBaseUrlInput" class="block text-xs font-bold text-slate-700 mb-1">URL Web App (/exec)</label>
+            <input id="qrBaseUrlInput" type="url" oninput="renderQrDeepLinkPreview()" placeholder="https://script.google.com/macros/s/.../exec" class="ss-input text-xs font-mono" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button type="button" onclick="copyDeepLinkUrl()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-900 hover:bg-purple-950 text-white text-xs font-bold">
+            <span>Salin Pautan Deep-Link</span>
+          </button>
+          <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
+            <span>Cetak Pelekat Ini</span>
+          </button>
+          <button type="button" onclick="openSelectedQrAssetCard()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold">
+            <span>Uji Kad Aset</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Pratonton Pelekat QR Rasmi -->
+      <div class="flex justify-center">
+        <div class="print-sticker-wrap bg-white border-2 border-slate-900 rounded-2xl p-4 w-full max-w-sm shadow-sm flex items-center gap-4">
+          <div id="qrPreviewCanvas" class="w-[116px] h-[116px] shrink-0 flex items-center justify-center bg-slate-50 border border-slate-200 rounded-xl overflow-hidden"></div>
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="text-[9px] font-extrabold tracking-wider text-purple-900 uppercase">Hak Milik USM &middot; PPSM</div>
+            <div id="qrPreviewCode" class="text-base font-black font-mono text-slate-900 leading-tight">-</div>
+            <div id="qrPreviewDesc" class="text-[11px] font-bold text-slate-700 leading-snug line-clamp-2">-</div>
+            <div id="qrPreviewMeta" class="text-[10px] text-slate-500 font-mono truncate">-</div>
+            <div class="text-[9px] text-amber-700 font-bold pt-0.5">Imbas utk Lapor PA-10 / Pinjam PA-9</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="no-print bg-slate-100 rounded-xl border border-slate-200 p-3 text-[11px] text-slate-600 font-mono break-all" id="qrFullUrlText"></div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="no-print max-w-3xl mx-auto px-4 py-6 text-center text-[11px] text-slate-500">
+    Pusat Pengajian Sains Matematik (PPSM) &middot; Universiti Sains Malaysia (USM APEX) &middot; Portal Layan Diri Aset
+  </footer>
+
+  <!-- Modal Pengimbas Kamera QR -->
+  <div id="scannerModal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeScannerModal();">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden" onclick="event.stopPropagation();">
+      <div class="bg-purple-950 text-white px-4 py-3 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-extrabold">Imbas Kod QR / Kod Bar Aset</h3>
+          <p class="text-[11px] text-purple-200">Arahkan kamera ke pelekat QR USM atau masukkan kod secara manual</p>
+        </div>
+        <button type="button" onclick="closeScannerModal()" class="text-white/80 hover:text-white text-2xl leading-none px-1" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="relative rounded-xl overflow-hidden bg-slate-900 aspect-square max-h-[300px] mx-auto flex items-center justify-center">
+          <video id="scannerVideo" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+          <div id="scannerOverlay" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div class="scan-frame"></div>
+          </div>
+          <div id="scannerPlaceholder" class="text-center p-5 space-y-3">
+            <div class="text-xs text-slate-300 leading-relaxed">Aktifkan kamera telefon untuk membaca pelekat QR deep-link atau kod aset secara automatik.</div>
+            <button type="button" onclick="startCameraScanner()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold">
+              Aktifkan Kamera
+            </button>
+          </div>
+        </div>
+        <div id="scannerHint" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2"></div>
+        <form onsubmit="handleManualScanSubmit(event)" class="flex gap-2">
+          <input id="manualScanInput" type="text" placeholder="Taip / imbas Kod Aset (cth: AK00014083)" class="ss-input text-xs font-mono uppercase" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-purple-900 text-white text-xs font-bold shrink-0">Buka</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- SKRIP APLIKASI PORTAL LAYAN DIRI (BEBAS SKRIPTLET <? ... ?>)        -->
+  <!-- =================================================================== -->
+  <script>
+    // Slot suntikan automatik oleh Code.gs (kekal sintaks sah dalam mod Preview!)
+    window.__INITIAL_ASSET_CODE__ = ""; /* __SELF_ASSET_SLOT__ */
+    window.__SELF_WEBAPP_URL__ = ""; /* __SELF_URL_SLOT__ */
+
+    const STORAGE_KEY_HISTORY = 'ppsm_self_service_history_v1';
+    const DEFAULT_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwd3_oTjDr1ZSKNqCTXeq1tCEZBndcTq5Ihk3EwOKGxRXWkNEOLAZ9QNm0ENgJA7jDTzg/exec';
+    const TODAY_ISO = (function () {
+      const now = new Date();
+      const adj = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+      return adj.toISOString().split('T')[0];
+    })();
+
+    // Data contoh untuk Mod Pratonton / Demo (diganti automatik oleh Google Sheets apabila Live)
+    const SAMPLE_ASSETS = [
+      {
+        kodAset: 'AK00014083',
+        keterangan: 'PROJEKTOR LCD EPSON EB-2250U (5000 LUMENS)',
+        lokasi: '1G031-0102',
+        noSiri: 'X8A3920114L',
+        tahun: 2022,
+        noPlat: '',
+        kategori: 'Harta Modal (≥ RM3,000)',
+        statusAset: 'Aktif',
+        isArchived: false,
+        activeLoan: null,
+        openComplaint: null
+      },
+      {
+        kodAset: 'AK00019821',
+        keterangan: 'KOMPUTER RIBA DELL LATITUDE 5440 (i7 / 16GB RAM)',
+        lokasi: '1G031-0032',
+        noSiri: 'CN9K42P03',
+        tahun: 2024,
+        noPlat: '',
+        kategori: 'Harta Modal (≥ RM3,000)',
+        statusAset: 'Dipinjam',
+        isArchived: false,
+        activeLoan: { noPermohonan: 'PA9-2026-0014', pemohon: 'Dr. Nurul Huda', tarikhJangkaPulang: addDaysIso(TODAY_ISO, 4) },
+        openComplaint: null
+      },
+      {
+        kodAset: 'AK00023161',
+        keterangan: 'PENGHAWA DINGIN SPLIT UNIT 2.0HP DAIKIN',
+        lokasi: '1MAKMAL 1',
+        noSiri: 'DK-2020-8812',
+        tahun: 2020,
+        noPlat: '',
+        kategori: 'Aset Alih Bernilai Rendah (< RM3,000)',
+        statusAset: 'Rosak',
+        isArchived: false,
+        activeLoan: null,
+        openComplaint: { tarikhRosak: addDaysIso(TODAY_ISO, -2), perihal: 'Angin keluar tidak sejuk.' }
+      },
+      {
+        kodAset: 'AK00038852',
+        keterangan: 'PENCETAK LASER RANGKAIAN HP LASERJET PRO M404dn',
+        lokasi: '1PEJABAT AM',
+        noSiri: 'VNC4K19022',
+        tahun: 2023,
+        noPlat: '',
+        kategori: 'Aset Alih Bernilai Rendah (< RM3,000)',
+        statusAset: 'Aktif',
+        isArchived: false,
+        activeLoan: null,
+        openComplaint: null
+      },
+      {
+        kodAset: 'AK00041209',
+        keterangan: 'PELAYAN (SERVER) DELL POWEREDGE R450',
+        lokasi: '1BILIK SERVER',
+        noSiri: 'SVC-TAG-77X2Q',
+        tahun: 2024,
+        noPlat: '',
+        kategori: 'Harta Modal (≥ RM3,000)',
+        statusAset: 'Aktif',
+        isArchived: false,
+        activeLoan: null,
+        openComplaint: null
+      },
+      {
+        kodAset: 'AK00055001',
+        keterangan: 'KOMPUTER MEJA HP COMPAQ ELITE 8300 (LAMA)',
+        lokasi: '1STOR PPSM',
+        noSiri: 'SGH24501AB',
+        tahun: 2014,
+        noPlat: '',
+        kategori: 'Aset Alih Bernilai Rendah (< RM3,000)',
+        statusAset: 'Dilupuskan',
+        isArchived: true,
+        activeLoan: null,
+        openComplaint: null
+      }
+    ];
+
+    const STATUS_STYLES = {
+      'Aktif':            { cls: 'bg-emerald-100 text-emerald-800 border-emerald-200', dot: 'bg-emerald-500' },
+      'Dipinjam':         { cls: 'bg-sky-100 text-sky-800 border-sky-200',             dot: 'bg-sky-500' },
+      'Rosak':            { cls: 'bg-amber-100 text-amber-900 border-amber-300',       dot: 'bg-amber-500' },
+      'Proses Pelupusan': { cls: 'bg-orange-100 text-orange-800 border-orange-200',    dot: 'bg-orange-500' },
+      'Dipindahkan':      { cls: 'bg-blue-100 text-blue-800 border-blue-200',          dot: 'bg-blue-500' },
+      'Dilupuskan':       { cls: 'bg-slate-200 text-slate-700 border-slate-300',       dot: 'bg-slate-500' }
+    };
+
+    // Keadaan Aplikasi
+    let catalog = SAMPLE_ASSETS.slice();
+    let isLiveGas = false;
+    let isLiveFetch = false;
+    let webAppUrl = DEFAULT_WEBAPP_URL;
+    let activeRoom = 'ALL';
+    let currentAsset = null;
+    let pa10PhotoPayload = null;
+    let myHistory = [];
+    let cameraStream = null;
+    let scanInterval = null;
+
+    // Utiliti Asas
+    function escHtml(str) {
+      return String(str === null || str === undefined ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeAk(code) {
+      return String(code || '').trim().toUpperCase().replace(/^1(?=AK\d)/, '');
+    }
+
+    function addDaysIso(baseIso, days) {
+      const m = String(baseIso || TODAY_ISO).match(/^(\d{4})-(\d{2})-(\d{2})/);
+      const dt = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date();
+      dt.setDate(dt.getDate() + Number(days || 0));
+      const adj = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000);
+      return adj.toISOString().split('T')[0];
+    }
+
+    function calcAgeYears(yr) {
+      const n = parseInt(yr, 10);
+      if (!n || n < 1980) return '-';
+      const age = Math.max(0, new Date().getFullYear() - n);
+      return age + ' tahun';
+    }
+
+    function getStatusBadge(status) {
+      const st = String(status || 'Aktif');
+      const s = STATUS_STYLES[st] || STATUS_STYLES['Aktif'];
+      return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-bold ${s.cls}"><span class="w-1.5 h-1.5 rounded-full ${s.dot}"></span>${escHtml(st)}</span>`;
+    }
+
+    function showToast(msg, tone) {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      const styles = {
+        success: 'bg-emerald-700 text-white',
+        error: 'bg-rose-700 text-white',
+        warning: 'bg-amber-600 text-white',
+        info: 'bg-slate-900 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-enter pointer-events-auto rounded-xl px-4 py-2.5 text-xs font-bold shadow-lg text-center ${styles[tone] || styles.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3400);
+    }
+
+    function loadHistoryFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_HISTORY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        myHistory = Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        myHistory = [];
+      }
+      updateHistoryBadge();
+    }
+
+    function saveHistoryRecord(rec) {
+      myHistory.unshift(rec);
+      if (myHistory.length > 50) myHistory = myHistory.slice(0, 50);
+      try { localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(myHistory)); } catch (e) {}
+      updateHistoryBadge();
+    }
+
+    function clearLocalHistory() {
+      myHistory = [];
+      try { localStorage.removeItem(STORAGE_KEY_HISTORY); } catch (e) {}
+      updateHistoryBadge();
+      renderHistoryList();
+      showToast('Sejarah hantaran pada peranti ini telah dipadam.', 'info');
+    }
+
+    function updateHistoryBadge() {
+      const pill = document.getElementById('historyCountPill');
+      if (!pill) return;
+      pill.textContent = String(myHistory.length);
+      pill.classList.toggle('hidden', myHistory.length === 0);
+    }
+
+    function hasGasRunner() {
+      return Boolean(window.google && window.google.script && window.google.script.run);
+    }
+
+    function updateConnectionUI(mode, label) {
+      const badge = document.getElementById('connBadge');
+      const dot = document.getElementById('connDot');
+      const text = document.getElementById('connText');
+      const notice = document.getElementById('demoNoticeBanner');
+      const adminLink = document.getElementById('adminPortalLink');
+
+      if (text) text.textContent = label;
+      if (mode === 'live') {
+        if (badge) badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-400/20 text-emerald-100 border border-emerald-300/40';
+        if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-300';
+        if (notice) notice.classList.add('hidden');
+      } else {
+        if (badge) badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-200 border border-amber-300/40';
+        if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-300';
+        if (notice) notice.classList.remove('hidden');
+      }
+
+      if (adminLink && webAppUrl) {
+        adminLink.href = webAppUrl + (webAppUrl.includes('?') ? '&' : '?') + 'view=app';
+      }
+    }
+
+    // Navigasi Paparan
+    function showView(viewName) {
+      const allViews = ['search', 'asset', 'pa10', 'pa9', 'receipt', 'history', 'qrgen'];
+      allViews.forEach(v => {
+        const sec = document.getElementById('view-' + v);
+        if (sec) sec.classList.toggle('hidden', v !== viewName);
+      });
+      document.querySelectorAll('.ss-nav-btn').forEach(btn => {
+        const target = btn.dataset.nav;
+        const isActive = (target === viewName) ||
+          (target === 'asset' && (viewName === 'pa10' || viewName === 'pa9'));
+        btn.classList.toggle('active', isActive);
+      });
+
+      if (viewName === 'history') renderHistoryList();
+      if (viewName === 'qrgen') {
+        populateQrAssetSelect();
+        renderQrDeepLinkPreview();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openCurrentOrFirstAsset() {
+      if (!currentAsset && catalog.length > 0) {
+        currentAsset = catalog[0];
+      }
+      if (!currentAsset) {
+        showToast('Tiada aset dipilih lagi.', 'warning');
+        return showView('search');
+      }
+      renderAssetCard(currentAsset);
+      showView('asset');
+    }
+
+    // Mengekstrak kod aset daripada teks QR biasa atau pautan URL Deep-Link
+    function parseAssetCodeFromScan(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      try {
+        if (/^https?:\/\//i.test(s)) {
+          const u = new URL(s);
+          const param = u.searchParams.get('asset') || u.searchParams.get('code') || u.searchParams.get('kod');
+          if (param) return param.trim().toUpperCase();
+        }
+      } catch (e) {}
+      const matchParam = s.match(/[?&]asset=([^&#]+)/i);
+      if (matchParam) return decodeURIComponent(matchParam[1]).trim().toUpperCase();
+      return s.toUpperCase();
+    }
+
+    function findAssetByCode(codeRaw) {
+      const code = parseAssetCodeFromScan(codeRaw);
+      if (!code) return null;
+      const norm = normalizeAk(code);
+      return catalog.find(a =>
+        normalizeAk(a.kodAset) === norm ||
+        String(a.kodAset || '').toUpperCase() === code ||
+        (a.noSiri && String(a.noSiri).toUpperCase() === code)
+      ) || null;
+    }
+
+    function openAssetByCode(codeRaw, fallbackSilent) {
+      const found = findAssetByCode(codeRaw);
+      if (!found) {
+        if (!fallbackSilent) {
+          showToast(`Kod "${parseAssetCodeFromScan(codeRaw)}" tidak ditemui dalam senarai aset.`, 'warning');
+        }
+        return false;
+      }
+      currentAsset = found;
+      renderAssetCard(found);
+      showView('asset');
+      return true;
+    }
+
+    // Paparan 1: Carian, Statistik & Penapis Lokasi
+    function renderMiniStats() {
+      const box = document.getElementById('miniStatsRow');
+      if (!box) return;
+      const activeCnt = catalog.filter(a => !a.isArchived).length;
+      const roomCnt = new Set(catalog.map(a => a.lokasi).filter(Boolean)).size;
+      const issueCnt = catalog.filter(a => a.statusAset === 'Rosak' || a.statusAset === 'Dipinjam').length;
+      box.innerHTML = [
+        { val: activeCnt, lbl: 'Aset Aktif', cls: 'text-purple-900' },
+        { val: roomCnt, lbl: 'Lokasi / Bilik', cls: 'text-sky-800' },
+        { val: issueCnt, lbl: 'Dipinjam / Rosak', cls: 'text-amber-700' }
+      ].map(s => `
+        <div class="bg-white rounded-xl border border-slate-200 py-2.5 px-2 shadow-xs">
+          <div class="text-lg font-black ${s.cls} tabular-nums leading-tight">${s.val}</div>
+          <div class="text-[10px] font-bold text-slate-500 mt-0.5">${s.lbl}</div>
+        </div>`).join('');
+    }
+
+    function renderRoomChips() {
+      const box = document.getElementById('roomChips');
+      const clearBtn = document.getElementById('clearLocBtn');
+      if (!box) return;
+      const roomMap = {};
+      catalog.forEach(a => {
+        const l = a.lokasi || 'Tiada Lokasi';
+        roomMap[l] = (roomMap[l] || 0) + 1;
+      });
+      const rooms = Object.keys(roomMap).sort();
+      if (clearBtn) clearBtn.classList.toggle('hidden', activeRoom === 'ALL');
+
+      const chips = [{ key: 'ALL', label: `Semua (${catalog.length})` }]
+        .concat(rooms.map(r => ({ key: r, label: `${r} (${roomMap[r]})` })));
+
+      box.innerHTML = chips.map(c => {
+        const isAct = activeRoom === c.key;
+        const cls = isAct
+          ? 'bg-purple-900 text-white border-purple-900'
+          : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-purple-50';
+        return `<button type="button" onclick="selectRoomFilter('${escHtml(c.key).replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-full border text-[11px] font-bold whitespace-nowrap transition ${cls}">${escHtml(c.label)}</button>`;
+      }).join('');
+    }
+
+    function selectRoomFilter(room) {
+      activeRoom = room;
+      renderRoomChips();
+      renderSearchResults();
+    }
+
+    function handleSearchSubmit(event) {
+      event.preventDefault();
+      const raw = (document.getElementById('searchInput')?.value || '').trim();
+      if (!raw) return renderSearchResults();
+      const exact = findAssetByCode(raw);
+      if (exact) {
+        currentAsset = exact;
+        renderAssetCard(exact);
+        showView('asset');
+        return;
+      }
+      renderSearchResults();
+    }
+
+    function renderSearchResults() {
+      const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      const box = document.getElementById('searchResults');
+      const cntEl = document.getElementById('searchResultsCount');
+      const headEl = document.getElementById('searchResultsHeading');
+      if (!box) return;
+
+      const filtered = catalog.filter(a => {
+        if (activeRoom !== 'ALL' && a.lokasi !== activeRoom) return false;
+        if (!q) return true;
+        const hay = `${a.kodAset} ${a.keterangan} ${a.lokasi} ${a.noSiri || ''} ${a.noPlat || ''} ${a.statusAset || ''}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (headEl) headEl.textContent = activeRoom === 'ALL' ? 'Senarai Aset' : `Aset Di ${activeRoom}`;
+      if (cntEl) cntEl.textContent = `${filtered.length} unit`;
+
+      if (!filtered.length) {
+        box.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">Tiada aset sepadan dengan carian anda. Cuba Kod Aset lain atau tekan <strong>Imbas QR Kamera</strong>.</div>`;
+        return;
+      }
+
+      const shown = filtered.slice(0, 60);
+      box.innerHTML = shown.map(a => `
+        <button type="button" onclick="openAssetByCode('${escHtml(a.kodAset)}')" class="w-full text-left bg-white hover:bg-purple-50/40 rounded-2xl border border-slate-200 hover:border-purple-300 shadow-xs p-3.5 flex items-center justify-between gap-3 transition">
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-mono font-black text-xs text-purple-900">${escHtml(a.kodAset)}</span>
+              ${getStatusBadge(a.statusAset)}
+            </div>
+            <div class="text-sm font-bold text-slate-900 leading-snug">${escHtml(a.keterangan)}</div>
+            <div class="text-[11px] text-slate-500 flex flex-wrap gap-x-3 gap-y-0.5">
+              <span>Lokasi: <strong class="text-slate-700">${escHtml(a.lokasi || '-')}</strong></span>
+              <span>Siri: <span class="font-mono">${escHtml(a.noSiri || '-')}</span></span>
+              <span>Tahun: ${escHtml(a.tahun || '-')}</span>
+            </div>
+          </div>
+          <svg class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>`).join('') +
+        (filtered.length > shown.length
+          ? `<div class="text-center text-[11px] text-slate-500 py-1">Memaparkan ${shown.length} daripada ${filtered.length} aset. Taip kata kunci untuk menapis dengan lebih tepat.</div>`
+          : '');
+    }
+
+    // Paparan 2: Kad Profil Aset Baca Sahaja
+    function renderAssetCard(a) {
+      const box = document.getElementById('assetCardContainer');
+      if (!box || !a) return;
+
+      const isArchived = Boolean(a.isArchived || a.statusAset === 'Dilupuskan' || a.statusAset === 'Dipindahkan');
+      let noticeHtml = '';
+      if (isArchived) {
+        noticeHtml = `<div class="rounded-xl border border-slate-300 bg-slate-100 px-3.5 py-2.5 text-xs text-slate-700 font-semibold">Aset ini berstatus <strong>${escHtml(a.statusAset)}</strong> (rekod arkib audit). Permohonan pinjaman ditutup.</div>`;
+      } else if (a.openComplaint) {
+        noticeHtml = `<div class="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900"><strong>Makluman Kerosakan Aktif:</strong> ${escHtml(a.openComplaint.perihal || 'Sedang menunggu semakan teknikal.')} (${escHtml(a.openComplaint.tarikhRosak || '-')})</div>`;
+      } else if (a.activeLoan) {
+        noticeHtml = `<div class="rounded-xl border border-sky-300 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-900"><strong>Sedang Dipinjam:</strong> ${escHtml(a.activeLoan.pemohon || 'Staf PPSM')} &middot; Dijangka pulang <strong>${escHtml(a.activeLoan.tarikhJangkaPulang || '-')}</strong></div>`;
+      }
+
+      box.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-gradient-to-br from-[#2E1065] to-[#4C1D95] text-white p-5 space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[10px] font-bold tracking-wider uppercase text-amber-200">Hak Milik USM &middot; PPSM</span>
+              ${getStatusBadge(a.statusAset)}
+            </div>
+            <div class="text-xl sm:text-2xl font-black font-mono tracking-tight text-white">${escHtml(a.kodAset)}</div>
+            <h2 class="text-sm sm:text-base font-bold text-purple-50 leading-snug">${escHtml(a.keterangan)}</h2>
+          </div>
+
+          <div class="p-5 space-y-4">
+            ${noticeHtml}
+
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Lokasi / Bilik</div>
+                <div class="font-extrabold text-slate-900 mt-0.5 break-words">${escHtml(a.lokasi || '-')}</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                <div class="text-[10px] font-bold text-slate-400 uppercase">No. Siri Pembuat</div>
+                <div class="font-extrabold font-mono text-slate-900 mt-0.5 break-all">${escHtml(a.noSiri || '-')}</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Tahun / Anggaran Usia</div>
+                <div class="font-extrabold text-slate-900 mt-0.5">${escHtml(a.tahun || '-')} (${escHtml(calcAgeYears(a.tahun))})</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Kategori Aset</div>
+                <div class="font-extrabold text-slate-900 mt-0.5 leading-tight">${escHtml(a.kategori || 'Aset Alih PPSM')}</div>
+              </div>
+              ${a.noPlat ? `
+                <div class="col-span-2 rounded-xl bg-slate-50 border border-slate-200 p-3">
+                  <div class="text-[10px] font-bold text-slate-400 uppercase">No. Pendaftaran Kenderaan (Plat)</div>
+                  <div class="font-extrabold font-mono text-slate-900 mt-0.5">${escHtml(a.noPlat)}</div>
+                </div>` : ''}
+            </div>
+
+            <!-- 2 Butang Utama Layan Diri -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <button type="button" onclick="openPa10ForCurrent()" class="py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <span>Lapor Kerosakan (PA-10)</span>
+              </button>
+              <button type="button" ${isArchived ? 'disabled' : ''} onclick="openPa9ForCurrent()" class="py-3.5 px-4 rounded-xl ${isArchived ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'bg-sky-700 hover:bg-sky-800 text-white shadow-sm'} font-extrabold text-sm flex items-center justify-center gap-2 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                <span>${isArchived ? 'Tidak Boleh Dipinjam' : 'Mohon Pinjam (PA-9)'}</span>
+              </button>
+            </div>
+
+            <!-- Tindakan Sekunder -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 text-xs">
+              <button type="button" onclick="selectRoomFilter('${escHtml(a.lokasi || 'ALL').replace(/'/g, "\\'")}'); showView('search');" class="font-bold text-purple-900 hover:underline">
+                Lihat aset lain di ${escHtml(a.lokasi || 'bilik ini')}
+              </button>
+              <button type="button" onclick="openQrGeneratorForAsset('${escHtml(a.kodAset)}')" class="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-purple-900">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>
+                <span>Papar / Cetak Kod QR</span>
+              </button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // Borang KEW.PA-10 Pra-Isi
+    function openPa10ForCurrent() {
+      if (!currentAsset) return;
+      document.getElementById('pa10AssetSummary').innerHTML = `
+        <div class="flex items-center justify-between gap-2 flex-wrap mb-1">
+          <span class="font-mono font-black text-purple-900">${escHtml(currentAsset.kodAset)}</span>
+          <span class="text-[11px] font-bold text-slate-500">Lokasi: ${escHtml(currentAsset.lokasi || '-')}</span>
+        </div>
+        <div class="font-bold text-slate-800">${escHtml(currentAsset.keterangan)}</div>`;
+      const tr = document.getElementById('pa10_tarikhRosak');
+      if (tr && !tr.value) tr.value = TODAY_ISO;
+      const pg = document.getElementById('pa10_pengguna');
+      if (pg && !pg.value) pg.value = currentAsset.lokasi || '';
+      clearPa10Photo();
+      showView('pa10');
+    }
+
+    function appendIssueTag(txt) {
+      const ta = document.getElementById('pa10_perihal');
+      if (!ta) return;
+      const cur = ta.value.trim();
+      ta.value = cur ? (cur + ' ' + txt) : txt;
+      ta.focus();
+    }
+
+    function compressPhotoFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const maxSide = 1200;
+              const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+              const w = Math.max(1, Math.round((img.naturalWidth || 800) * scale));
+              const h = Math.max(1, Math.round((img.naturalHeight || 600) * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+              resolve({
+                fileName: (file.name || ('aduan_' + Date.now() + '.jpg')).replace(/\.[^.]+$/, '') + '.jpg',
+                mimeType: 'image/jpeg',
+                base64Data: dataUrl
+              });
+            } catch (err) { reject(err); }
+          };
+          img.onerror = () => reject(new Error('Fail gambar tidak sah.'));
+          img.src = String(ev.target && ev.target.result || '');
+        };
+        reader.onerror = () => reject(new Error('Gagal membaca fail gambar.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePa10PhotoChange(event) {
+      const file = event.target && event.target.files ? event.target.files[0] : null;
+      if (!file) return clearPa10Photo();
+      try {
+        const compressed = await compressPhotoFile(file);
+        pa10PhotoPayload = compressed;
+        const wrap = document.getElementById('pa10_photoPreviewWrap');
+        const img = document.getElementById('pa10_photoPreviewImg');
+        const meta = document.getElementById('pa10_photoMeta');
+        const kb = (compressed.base64Data.length * 0.75 / 1024).toFixed(0);
+        if (img) img.src = compressed.base64Data;
+        if (meta) meta.textContent = `${compressed.fileName} (~${kb} KB, sedia dimuat naik)`;
+        if (wrap) wrap.classList.remove('hidden');
+      } catch (err) {
+        clearPa10Photo();
+        showToast('Gagal memproses foto: ' + err.message, 'error');
+      }
+    }
+
+    function clearPa10Photo() {
+      pa10PhotoPayload = null;
+      const inp = document.getElementById('pa10_photoInput');
+      if (inp) inp.value = '';
+      const wrap = document.getElementById('pa10_photoPreviewWrap');
+      if (wrap) wrap.classList.add('hidden');
+    }
+
+    function submitPa10Form(event) {
+      event.preventDefault();
+      if (!currentAsset) return;
+      const btn = document.getElementById('btnSubmitPa10');
+      const payload = {
+        kodAset: currentAsset.kodAset,
+        pengaduNama: document.getElementById('pa10_pengaduNama').value.trim(),
+        emelPengadu: document.getElementById('pa10_emelPengadu').value.trim(),
+        pengguna: document.getElementById('pa10_pengguna').value.trim(),
+        tarikhRosak: document.getElementById('pa10_tarikhRosak').value || TODAY_ISO,
+        perihal: document.getElementById('pa10_perihal').value.trim(),
+        photoData: pa10PhotoPayload
+      };
+      if (!payload.pengaduNama || !payload.perihal) {
+        return showToast('Sila lengkapkan Nama Pengadu dan Perihal Kerosakan.', 'warning');
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Menghantar aduan...'; }
+
+      const finish = (res, modeLabel) => {
+        if (btn) { btn.disabled = false; btn.textContent = 'Hantar Aduan Kerosakan (KEW.PA-10)'; }
+        if (!res || res.status !== 'ok') {
+          return showToast('Gagal menghantar aduan: ' + ((res && res.message) || 'Ralat sambungan.'), 'error');
+        }
+        currentAsset.openComplaint = { tarikhRosak: payload.tarikhRosak, perihal: payload.perihal };
+        saveHistoryRecord({
+          type: 'KEW.PA-10',
+          ref: res.refId || ('PA10-' + Date.now()),
+          kodAset: currentAsset.kodAset,
+          keterangan: currentAsset.keterangan,
+          nama: payload.pengaduNama,
+          tarikh: TODAY_ISO,
+          detail: payload.perihal,
+          mode: modeLabel,
+          attachmentUrl: res.attachmentUrl || ''
+        });
+        document.getElementById('formPa10').reset();
+        clearPa10Photo();
+        renderReceipt('KEW.PA-10', res.refId, currentAsset, payload.pengaduNama, payload.perihal, modeLabel, res.attachmentUrl || '');
+        showView('receipt');
+      };
+
+      if (hasGasRunner()) {
+        try {
+          window.google.script.run
+            .withSuccessHandler(r => finish(r, 'Google Sheets'))
+            .withFailureHandler(err => finish({ status: 'error', message: err && err.message || String(err) }, 'Google Sheets'))
+            .submitSelfServiceComplaintServer(payload);
+          return;
+        } catch (e) {}
+      }
+
+      if (isLiveFetch && webAppUrl) {
+        fetch(webAppUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({ scope: 'self_pa10' }, payload))
+        })
+          .then(r => r.json())
+          .then(r => finish(r, 'Google Sheets'))
+          .catch(err => finish({ status: 'error', message: err.message }, 'Google Sheets'));
+        return;
+      }
+
+      // Mod Demo / Pratonton
+      setTimeout(() => {
+        finish({
+          status: 'ok',
+          refId: 'DEMO-PA10-' + String(Date.now()).slice(-5),
+          attachmentUrl: ''
+        }, 'Demo Pratonton');
+      }, 450);
+    }
+
+    // Borang KEW.PA-9 Pra-Isi
+    function openPa9ForCurrent() {
+      if (!currentAsset) return;
+      document.getElementById('pa9AssetSummary').innerHTML = `
+        <div class="flex items-center justify-between gap-2 flex-wrap mb-1">
+          <span class="font-mono font-black text-purple-900">${escHtml(currentAsset.kodAset)}</span>
+          <span class="text-[11px] font-bold text-slate-500">Lokasi: ${escHtml(currentAsset.lokasi || '-')}</span>
+        </div>
+        <div class="font-bold text-slate-800">${escHtml(currentAsset.keterangan)}</div>`;
+
+      const warnBox = document.getElementById('pa9AvailabilityWarn');
+      if (warnBox) {
+        if (currentAsset.statusAset === 'Dipinjam' || currentAsset.statusAset === 'Rosak') {
+          warnBox.textContent = `Perhatian: Aset ini kini ditanda "${currentAsset.statusAset}". Permohonan anda tetap direkodkan untuk semakan & pengesahan PIC PPSM.`;
+          warnBox.classList.remove('hidden');
+        } else {
+          warnBox.classList.add('hidden');
+        }
+      }
+
+      const startEl = document.getElementById('pa9_tarikhDipinjam');
+      const endEl = document.getElementById('pa9_tarikhJangkaPulang');
+      if (startEl && !startEl.value) startEl.value = TODAY_ISO;
+      if (endEl && !endEl.value) endEl.value = addDaysIso(TODAY_ISO, 7);
+      showView('pa9');
+    }
+
+    function setLoanDurationDays(days) {
+      const start = document.getElementById('pa9_tarikhDipinjam')?.value || TODAY_ISO;
+      const endEl = document.getElementById('pa9_tarikhJangkaPulang');
+      if (endEl) endEl.value = addDaysIso(start, days);
+    }
+
+    function submitPa9Form(event) {
+      event.preventDefault();
+      if (!currentAsset) return;
+      const start = document.getElementById('pa9_tarikhDipinjam').value;
+      const end = document.getElementById('pa9_tarikhJangkaPulang').value;
+      if (end < start) {
+        return showToast('Tarikh Dijangka Pulang tidak boleh lebih awal daripada Tarikh Mula Pinjam.', 'warning');
+      }
+
+      const btn = document.getElementById('btnSubmitPa9');
+      const payload = {
+        kodAset: currentAsset.kodAset,
+        namaPemohon: document.getElementById('pa9_namaPemohon').value.trim(),
+        emelPemohon: document.getElementById('pa9_emelPemohon').value.trim(),
+        jawatan: document.getElementById('pa9_jawatan').value,
+        bahagian: document.getElementById('pa9_bahagian').value.trim(),
+        tarikhDipinjam: start,
+        tarikhJangkaPulang: end,
+        tempatDigunakan: document.getElementById('pa9_tempatDigunakan').value.trim(),
+        tujuan: document.getElementById('pa9_tujuan').value.trim()
+      };
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Menghantar permohonan...'; }
+
+      const finish = (res, modeLabel) => {
+        if (btn) { btn.disabled = false; btn.textContent = 'Hantar Permohonan Pinjaman (KEW.PA-9)'; }
+        if (!res || res.status !== 'ok') {
+          return showToast('Gagal menghantar permohonan: ' + ((res && res.message) || 'Ralat sambungan.'), 'error');
+        }
+        const refNo = res.noPermohonan || res.refId || ('PA9-' + Date.now());
+        saveHistoryRecord({
+          type: 'KEW.PA-9',
+          ref: refNo,
+          kodAset: currentAsset.kodAset,
+          keterangan: currentAsset.keterangan,
+          nama: payload.namaPemohon,
+          tarikh: TODAY_ISO,
+          detail: `${start} hingga ${end} · ${payload.tujuan}`,
+          mode: modeLabel,
+          attachmentUrl: ''
+        });
+        document.getElementById('formPa9').reset();
+        renderReceipt('KEW.PA-9', refNo, currentAsset, payload.namaPemohon, `${payload.tujuan} (${start} → ${end})`, modeLabel, '');
+        showView('receipt');
+      };
+
+      if (hasGasRunner()) {
+        try {
+          window.google.script.run
+            .withSuccessHandler(r => finish(r, 'Google Sheets'))
+            .withFailureHandler(err => finish({ status: 'error', message: err && err.message || String(err) }, 'Google Sheets'))
+            .submitSelfServiceLoanServer(payload);
+          return;
+        } catch (e) {}
+      }
+
+      if (isLiveFetch && webAppUrl) {
+        fetch(webAppUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({ scope: 'self_pa9' }, payload))
+        })
+          .then(r => r.json())
+          .then(r => finish(r, 'Google Sheets'))
+          .catch(err => finish({ status: 'error', message: err.message }, 'Google Sheets'));
+        return;
+      }
+
+      setTimeout(() => {
+        finish({
+          status: 'ok',
+          noPermohonan: `PA9-${new Date().getFullYear()}-DEMO${String(Date.now()).slice(-3)}`
+        }, 'Demo Pratonton');
+      }, 450);
+    }
+
+    // Paparan 5: Resit Pengesahan
+    function renderReceipt(formType, refNo, asset, actor, detail, modeLabel, attachmentUrl) {
+      const box = document.getElementById('receiptCard');
+      if (!box) return;
+      const isPa10 = formType === 'KEW.PA-10';
+      box.innerHTML = `
+        <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
+          <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase">${escHtml(formType)} &middot; ${escHtml(modeLabel)}</span>
+          <h2 class="text-lg font-black text-slate-900 mt-2">${isPa10 ? 'Aduan Kerosakan Diterima!' : 'Permohonan Pinjaman Dihantar!'}</h2>
+          <p class="text-xs text-slate-500 mt-1">Simpan nombor rujukan ini untuk semakan bersama Pegawai Aset PPSM.</p>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-left text-xs space-y-1.5">
+          <div><span class="text-slate-500 font-semibold">No. Rujukan:</span> <strong class="font-mono text-purple-900">${escHtml(refNo)}</strong></div>
+          <div><span class="text-slate-500 font-semibold">Aset:</span> <strong>${escHtml(asset.kodAset)}</strong> &mdash; ${escHtml(asset.keterangan)}</div>
+          <div><span class="text-slate-500 font-semibold">${isPa10 ? 'Pengadu' : 'Pemohon'}:</span> ${escHtml(actor)}</div>
+          <div><span class="text-slate-500 font-semibold">Butiran:</span> ${escHtml(detail)}</div>
+          ${attachmentUrl ? `<div><span class="text-slate-500 font-semibold">Foto Drive:</span> <a href="${escHtml(attachmentUrl)}" target="_blank" rel="noopener noreferrer" class="text-purple-800 font-bold underline">Buka Gambar</a></div>` : ''}
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="showView('history')" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs">Lihat Rekod Saya</button>
+          <button type="button" onclick="showView('search')" class="ss-btn-primary text-xs py-2.5">Semak / Imbas Aset Lain</button>
+        </div>`;
+    }
+
+    // Paparan 6: Rekod Saya
+    function renderHistoryList() {
+      const box = document.getElementById('historyList');
+      if (!box) return;
+      if (!myHistory.length) {
+        box.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">Belum ada aduan atau permohonan pinjaman dihantar daripada peranti ini.</div>`;
+        return;
+      }
+      box.innerHTML = myHistory.map(item => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-1.5 text-xs">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${item.type === 'KEW.PA-10' ? 'bg-rose-100 text-rose-800' : 'bg-sky-100 text-sky-800'}">${escHtml(item.type)}</span>
+            <span class="font-mono font-bold text-purple-900">${escHtml(item.ref)}</span>
+          </div>
+          <div class="font-bold text-slate-900">${escHtml(item.kodAset)} &mdash; ${escHtml(item.keterangan)}</div>
+          <div class="text-slate-600">${escHtml(item.detail)}</div>
+          <div class="flex items-center justify-between text-[10px] text-slate-400 pt-1">
+            <span>${escHtml(item.nama)} &middot; ${escHtml(item.tarikh)}</span>
+            <span>${escHtml(item.mode)}</span>
+          </div>
+        </div>`).join('');
+    }
+
+    // Paparan 7: Penjana Pautan & Pelekat QR Deep-Link
+    function populateQrAssetSelect() {
+      const sel = document.getElementById('qrSelectAsset');
+      const urlInp = document.getElementById('qrBaseUrlInput');
+      if (urlInp && !urlInp.value) urlInp.value = webAppUrl;
+      if (!sel) return;
+      const prev = sel.value || (currentAsset && currentAsset.kodAset) || (catalog[0] && catalog[0].kodAset) || '';
+      sel.innerHTML = catalog.map(a => `<option value="${escHtml(a.kodAset)}">${escHtml(a.kodAset)} — ${escHtml(a.keterangan)} (${escHtml(a.lokasi)})</option>`).join('');
+      if (prev) sel.value = prev;
+    }
+
+    function openQrGeneratorForAsset(kodAset) {
+      populateQrAssetSelect();
+      const sel = document.getElementById('qrSelectAsset');
+      if (sel) sel.value = kodAset;
+      showView('qrgen');
+    }
+
+    function buildDeepLinkUrl(baseUrl, kodAset) {
+      const cleanBase = String(baseUrl || DEFAULT_WEBAPP_URL).trim().replace(/[?#].*$/, '');
+      return `${cleanBase}?view=self&asset=${encodeURIComponent(kodAset || '')}`;
+    }
+
+    function renderQrDeepLinkPreview() {
+      const kod = document.getElementById('qrSelectAsset')?.value || (catalog[0] && catalog[0].kodAset) || '';
+      const base = document.getElementById('qrBaseUrlInput')?.value || webAppUrl;
+      const asset = findAssetByCode(kod) || catalog[0];
+      if (!asset) return;
+
+      const deepUrl = buildDeepLinkUrl(base, asset.kodAset);
+      document.getElementById('qrPreviewCode').textContent = asset.kodAset;
+      document.getElementById('qrPreviewDesc').textContent = asset.keterangan;
+      document.getElementById('qrPreviewMeta').textContent = `Lok: ${asset.lokasi} | Siri: ${asset.noSiri || '-'}`;
+      document.getElementById('qrFullUrlText').textContent = deepUrl;
+
+      const canvasBox = document.getElementById('qrPreviewCanvas');
+      if (!canvasBox) return;
+      canvasBox.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        try {
+          new QRCode(canvasBox, {
+            text: deepUrl,
+            width: 104,
+            height: 104,
+            colorDark: '#1E1B4B',
+            colorLight: '#FFFFFF',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } catch (e) {
+          canvasBox.innerHTML = `<div class="p-2 text-center text-[10px] font-bold text-slate-500">QR sedia<br/>${escHtml(asset.kodAset)}</div>`;
+        }
+      } else {
+        canvasBox.innerHTML = `<div class="p-2 text-center text-[10px] font-bold text-slate-500">Pustaka QR luar talian<br/><span class="font-mono text-purple-900">${escHtml(asset.kodAset)}</span></div>`;
+      }
+    }
+
+    function copyDeepLinkUrl() {
+      const txt = document.getElementById('qrFullUrlText')?.textContent || '';
+      if (!txt) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt)
+          .then(() => showToast('Pautan Deep-Link QR berjaya disalin!', 'success'))
+          .catch(() => showToast('Salin secara manual daripada kotak URL di bawah.', 'info'));
+      } else {
+        showToast('Salin secara manual daripada kotak URL di bawah.', 'info');
+      }
+    }
+
+    function openSelectedQrAssetCard() {
+      const kod = document.getElementById('qrSelectAsset')?.value || '';
+      if (kod) openAssetByCode(kod);
+    }
+
+    // Modal Pengimbas Kamera QR
+    function openScannerModal() {
+      const m = document.getElementById('scannerModal');
+      if (m) m.classList.remove('hidden');
+      const inp = document.getElementById('manualScanInput');
+      if (inp) { inp.value = ''; setTimeout(() => inp.focus(), 120); }
+    }
+
+    function closeScannerModal() {
+      stopScanner();
+      const m = document.getElementById('scannerModal');
+      if (m) m.classList.add('hidden');
+    }
+
+    async function startCameraScanner() {
+      const video = document.getElementById('scannerVideo');
+      const overlay = document.getElementById('scannerOverlay');
+      const ph = document.getElementById('scannerPlaceholder');
+      const hint = document.getElementById('scannerHint');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (hint) {
+          hint.textContent = 'Kamera tidak tersedia pada peranti/pratonton ini. Sila imbas dengan kamera telefon biasa atau taip Kod Aset di bawah.';
+          hint.classList.remove('hidden');
+        }
+        return;
+      }
+
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        video.srcObject = cameraStream;
+        video.classList.remove('hidden');
+        if (overlay) overlay.classList.remove('hidden');
+        if (ph) ph.classList.add('hidden');
+
+        if ('BarcodeDetector' in window) {
+          const detector = new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39'] });
+          scanInterval = setInterval(async () => {
+            if (!video || video.readyState < 2) return;
+            try {
+              const codes = await detector.detect(video);
+              if (codes && codes.length && codes[0].rawValue) {
+                const rawVal = codes[0].rawValue;
+                closeScannerModal();
+                openAssetByCode(rawVal, false);
+              }
+            } catch (e) {}
+          }, 420);
+        } else if (hint) {
+          hint.textContent = 'Tip: Untuk pelayar ini (cth. Safari/iOS lama), sila imbas pelekat menggunakan aplikasi Kamera utama telefon — ia akan terus membuka pautan aset!';
+          hint.classList.remove('hidden');
+        }
+      } catch (err) {
+        if (hint) {
+          hint.textContent = 'Akses kamera tidak dibenarkan: ' + err.message;
+          hint.classList.remove('hidden');
+        }
+      }
+    }
+
+    function stopScanner() {
+      if (scanInterval) { clearInterval(scanInterval); scanInterval = null; }
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+      const video = document.getElementById('scannerVideo');
+      const overlay = document.getElementById('scannerOverlay');
+      const ph = document.getElementById('scannerPlaceholder');
+      if (video) { video.srcObject = null; video.classList.add('hidden'); }
+      if (overlay) overlay.classList.add('hidden');
+      if (ph) ph.classList.remove('hidden');
+    }
+
+    function handleManualScanSubmit(event) {
+      event.preventDefault();
+      const val = (document.getElementById('manualScanInput')?.value || '').trim();
+      if (!val) return;
+      if (openAssetByCode(val, false)) {
+        closeScannerModal();
+      }
+    }
+
+    // Inisialisasi & Tarik Data Live Dari Google Sheets (Jika Dihoskan Di Apps Script)
+    function applyCatalogData(data, modeLabel, initialCode) {
+      if (Array.isArray(data.assets) && data.assets.length > 0) {
+        catalog = data.assets;
+      }
+      if (data.webAppUrl) webAppUrl = data.webAppUrl;
+      updateConnectionUI('live', modeLabel);
+      renderMiniStats();
+      renderRoomChips();
+      renderSearchResults();
+      if (initialCode) {
+        openAssetByCode(initialCode, false);
+      }
+    }
+
+    function getInitialRequestedAssetCode() {
+      if (window.__INITIAL_ASSET_CODE__ && String(window.__INITIAL_ASSET_CODE__).trim()) {
+        return String(window.__INITIAL_ASSET_CODE__).trim();
+      }
+      try {
+        const u = new URL(window.location.href);
+        const param = u.searchParams.get('asset') || u.searchParams.get('code');
+        if (param) return param.trim();
+      } catch (e) {}
+      return '';
+    }
+
+    function initApp() {
+      loadHistoryFromStorage();
+      if (window.__SELF_WEBAPP_URL__) webAppUrl = window.__SELF_WEBAPP_URL__;
+      updateConnectionUI('demo', 'Mod Demo');
+      renderMiniStats();
+      renderRoomChips();
+      renderSearchResults();
+
+      const startCode = getInitialRequestedAssetCode();
+      if (startCode) {
+        openAssetByCode(startCode, true);
+      }
+
+      // Laluan 1: Berjalan terus dalam Google Apps Script (?view=self)
+      if (hasGasRunner()) {
+        isLiveGas = true;
+        updateConnectionUI('live', 'Menyambung...');
+        try {
+          window.google.script.run
+            .withSuccessHandler(res => {
+              if (res && res.status === 'ok') {
+                applyCatalogData(res, 'Live Sheets', startCode);
+              } else {
+                updateConnectionUI('demo', 'Mod Demo');
+                showToast('Gagal memuat data Google Sheets: ' + ((res && res.message) || 'Ralat'), 'warning');
+              }
+            })
+            .withFailureHandler(() => {
+              updateConnectionUI('demo', 'Mod Demo');
+            })
+            .getSelfServiceInitData(startCode);
+        } catch (e) {
+          updateConnectionUI('demo', 'Mod Demo');
+        }
+        return;
+      }
+
+      // Laluan 2: Cuba tarik katalog baca sahaja jika ?live=1 dinyatakan pada URL luar
+      try {
+        const u = new URL(window.location.href);
+        if (u.searchParams.get('live') === '1') {
+          isLiveFetch = true;
+          const apiBase = u.searchParams.get('api') || DEFAULT_WEBAPP_URL;
+          webAppUrl = apiBase;
+          const sep = apiBase.includes('?') ? '&' : '?';
+          fetch(apiBase + sep + 'action=publicCatalog')
+            .then(r => r.json())
+            .then(res => {
+              if (res && res.status === 'ok') applyCatalogData(res, 'Live API', startCode);
+            })
+            .catch(() => { isLiveFetch = false; });
+        }
+      } catch (e) {}
+    }
+
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') closeScannerModal();
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
